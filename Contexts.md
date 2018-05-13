@@ -1,5 +1,3 @@
-# Contexts
-
 Many functions from this library require the presence of a context.
 
 Similar to a type, a context is a 8 characters string describing what the function is going to be used for.
