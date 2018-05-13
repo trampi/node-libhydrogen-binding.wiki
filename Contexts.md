@@ -16,10 +16,10 @@ If you invoke a function with an invalid context (e.g. to small or too big), the
 
 ```javascript
 msg = "message";
-msgId = 0;
+key = hydrogen.secretbox_keygen();
 
 const ciphertext1 = hydrogen.secretbox_encrypt(msg, key, 0, "test1111");
 const ciphertext2 = hydrogen.secretbox_encrypt(msg, key, 0, "test2222");
 
-/* ciphertext1 != ciphertext2 even if the key and input are the same */
+/* ciphertext1 != ciphertext2, even if the message, key and msgId are the same */
 ```
