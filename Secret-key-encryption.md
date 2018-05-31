@@ -4,11 +4,11 @@
 
 ```javascript
 // The message to encrypt. Can be a string of arbitrary length.
-msg = "message";
+const msg = "message";
 // The key is a Uint8Array of 32 byte length. Here it is generated securely by hydrogen.
-key = hydrogen.secretbox_keygen();
+const key = hydrogen.secretbox_keygen();
 // The message id, can be used as a nonce.
-msgId = 0;
+const msgId = 0;
 // The context is a 8-byte-long string. Read the Contexts Wiki-Page for further information.
 context = "testtest";
 
@@ -60,7 +60,7 @@ A `msgId` doesn't have to be secret and it doesn't have to be sequential either.
 
 If this mechanism is not required by an application, using a constant `msgId` such as `0` is also totally fine. Message identifiers are optional and do not have to be unique.
 
-```c
+```javascript
 const decipheredMessage = hydrogen.secretbox_decrypt(ciphertext, key, msgId, context);
 ```
 
@@ -72,13 +72,42 @@ If the authentication tag doesn't appear to be valid for these parameters, the f
 
 ## Probes
 
-*Not yet supported*
+In the decryption function, the whole ciphertext has to be processed before the authentication tag can be verified. Attackers can thus send large, invalid ciphertexts that will consume CPU resources before being eventually rejected.
+
+Probes can help mitigate this. A probe is a 128-bit value computed from the MAC and a secret key, that can be quickly verified before decrypting the actual ciphertext if the probe happens to pass verification. The key can be the same as the one used for encryption.
+
+- The sender sends the probe, along with the ciphertext
+- The recipient reads the probe, verifies it. If it doesn't pass, the ciphertext can be ignored.
+- If it does pass, the recipient can then decrypt the ciphertext, whose MAC will still be verified.
+
+Probes do not replace MACs. They introduce a small overhead and they are just an initial barrier, only useful for online protocols, on servers accepting potentially large, untrusted messages. They do not protect against MITM attacks. However, they help against blind attackers flooding servers with large, invalid ciphertexts.
+
+Only the first `secretbox_headerbytes_size` bytes of the ciphertext are required to create and verify a probe. A recipient can thus choose to only receive the first bytes of the ciphertext before downloading the rest if the probe verification passes.
+
+```javascript
+const probe = hydrogen.secretbox_probe_create(ciphertext, context, key);
+```
+
+The `hydrogen.secretbox_probe_create()` function computes a probe for the `ciphertext`, using a given `context`and a shared secret `key`.
+
+The probe is put into `probe` whose size is `hydrogen.secretbox_probebytes_size` bytes.
+
+```javascript
+hydrogen.secretbox_probe_verify(probe, ciphertext, context, key)
+```
+
+The `hydrogen.secretbox_probe_verify()` function verifies that a received `probe` is valid for the `ciphertext`, using the `context` and the shared secret `key` that was initially used to compute the probe.
+
+It throws an exception if the probe didn't pass verification
 
 ## Constants
 
-```c
-hydrogen.secretbox_keybytes_size // 32
+```javascript
+hydrogen.secretbox_contextbytes_size // 8
 hydrogen.secretbox_headerbytes_size //  36
+hydrogen.secretbox_keybytes_size // 32
+hydrogen.secretbox_probebytes_size // 16
+
 ```
 
 ## Algorithm
